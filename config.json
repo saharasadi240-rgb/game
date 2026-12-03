@@ -1,9 +1,9 @@
 {
   "ai": {
     "provider": "openai",
-    "url": "https://api.gapgpt.ir/v1/ai",
+    "url": "https://royal-cherry-6ca4.sepidebaniasadi-work.workers.dev/ai",
     "model": "gapgpt-gemma-26b-a4b"
   },
-  "db": "https://grammar-quiz-792c5-default-rtdb.firebaseio.com",
+  "db": "https://royal-cherry-6ca4.sepidebaniasadi-work.workers.dev",
   "noGuest": false
 }
