@@ -4,6 +4,6 @@
     "url": "https://YOUR-WORKER.workers.dev/ai",
     "model": "gpt-4o-mini"
   },
-  "db": "https://YOUR-WORKER.workers.dev",
+  "db": "https://grammar-quiz-792c5-default-rtdb.firebaseio.com",
   "noGuest": false
 }
