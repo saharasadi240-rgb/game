@@ -1366,7 +1366,7 @@ function openRegister(){
 }
 async function flushOut(){
   if(flushOut.b) return; flushOut.b=1;
-  try{ while(OUT.length){ const o=OUT[0]; await dbx('POST','/sessions/'+o.code,o.s); await dbx('PATCH','/students/'+o.code,{save:o.save,stat:o.stat}); OUT.shift(); LS.set('gh_out',OUT); }
+  try{ await CFG_READY; while(OUT.length){ const o=OUT[0]; await dbx('POST','/sessions/'+o.code,o.s); await dbx('PATCH','/students/'+o.code,{save:o.save,stat:o.stat}); OUT.shift(); LS.set('gh_out',OUT); }
     while(ACT.length){ const o=ACT[0]; await dbx('POST','/activity/'+o.code,o.ev); await dbx('PATCH','/students/'+o.code,{lastAct:o.ev}); ACT.shift(); LS.set('gh_act',ACT); } }catch(e){}
   flushOut.b=0;
 }
@@ -1716,8 +1716,10 @@ function showResult(win,stars,acc,xp){
   $('#resScore').textContent=g.score; $('#resAcc').textContent=acc+'%'; $('#resXp').textContent='+'+xp;
   let note=`✅ Correct: ${num(g.correct)} · ❌ Wrong: ${num(g.wrong)} · 🔥 Best combo: ${num(g.maxCombo)}`;
   if(g.mode==='memory') note+=`<br>🎴 Moves: ${num(g.moves)}`;
-  if(g.wrongList.length){ note+=`<div style="margin-top:10px;font-weight:800;color:#fff">📝 Review your mistakes</div>`+g.wrongList.slice(0,5).map(w=>`<div style="margin-top:6px;text-align:left;direction:ltr" class="en">❌ ${esc(w.ua)} &nbsp;→&nbsp; ✅ ${esc(correctText(w.q))}</div>`).join(''); }
+  const rv=g.wrongList.slice(0,8);
+  if(rv.length){ note+=`<div style="margin-top:10px;font-weight:800;color:#fff">📝 Review your mistakes</div>`+rv.map((w,i)=>`<div style="margin-top:8px;text-align:left;direction:ltr"><div class="en">❌ ${esc(w.ua)} &nbsp;→&nbsp; ✅ ${esc(correctText(w.q))}</div><div class="ai" style="margin-top:4px;font-size:.85rem;line-height:1.7"><div class="hd">${aiOn()?'🤖 Smart teacher':'💡 Teacher\'s note'}</div><div id="rvAi${i}">${aiOn()?'<span class="dots"><i></i><i></i><i></i></span> Writing an explanation...':esc(w.q.e||'Read the correct answer once and try again.')}</div></div></div>`).join(''); }
   $('#resNote').innerHTML=note;
+  if(aiOn()&&rv.length){ let chain=Promise.resolve(); rv.forEach((w,i)=>{ chain=chain.then(()=>explainAI(w.q,w.ua).then(t=>{ const el=$('#rvAi'+i); if(el) el.textContent=t; }).catch(()=>{ const el=$('#rvAi'+i); if(el) el.textContent=w.q.e||'Read the correct answer once and try again.'; })); }); }
   $('#resAgain').onclick=()=>startGame(g.mode,g.topic);
   $('#resHome').onclick=()=>{renderHome();show('home');};
   show('result');
