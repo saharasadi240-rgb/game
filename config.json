@@ -1,0 +1,9 @@
+{
+  "ai": {
+    "provider": "openai",
+    "url": "https://YOUR-WORKER.workers.dev/ai",
+    "model": "gpt-4o-mini"
+  },
+  "db": "https://YOUR-WORKER.workers.dev",
+  "noGuest": false
+}
