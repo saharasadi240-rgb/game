@@ -1633,15 +1633,15 @@ function resolve(ok,info){
     G.wrong++; G.combo=0; showCombo(); SFX.no(); G.wrongList.push({q,ua:info.ua}); if(G.mode==='typing'){ G.score=Math.max(0,G.score-5); updScore(); }
     if(m.lives>0) G.lives--; updHearts(true);
     if(battle){ ARENA.monsterAttack(()=>SFX.hit()); } else if(!G.hunt){ ARENA.hurtRun(); if(m.count) ARENA.pt=Math.max(ARENA.pt,prog); }
-    if(G.hunt){ G.pen+=5000; setTimeout(resumeHunt,1100); return; }
-    if(speed){ G.pen+=5000; setTimeout(resumeRun,650); return; }
+    if(G.hunt){ setTimeout(()=>showSheet(q,info),850); return; }
+    if(speed){ setTimeout(()=>showSheet(q,info),650); return; }
     setTimeout(()=>showSheet(q,info),battle?850:650);
   }
 }
 
 /* ---------- feedback sheet + AI ---------- */
 function hideSheet(){ $('#sheet').classList.remove('on','bad'); }
-function showSheet(q,info){
+function showSheet(q,info,next){
   if(!G||G.over) return;
   const dead=G.m.lives>0&&G.lives<=0;
   $('#sheetIn').innerHTML=`<div class="row"><div style="font-size:2rem">${info.ua==="(time's up)"?'⏰':'😅'}</div><div class="h2">${info.ua==="(time's up)"?"Time's up!":'Oops! But that is how you learn!'}</div></div>
@@ -1649,10 +1649,11 @@ function showSheet(q,info){
     <div class="ai"><div class="hd">${aiOn()?'🤖 Smart teacher':'💡 Teacher\'s note'}</div><div id="aiTx">${aiOn()?'<span class="dots"><i></i><i></i><i></i></span> Writing an explanation for you...':esc(q.e||'Read the correct answer once and try again.')}</div></div>
     <button class="btn main" id="sheetNext">${dead?'Finish game':'Next ➜'}</button>`;
   $('#sheet').classList.add('on','bad'); SFX.click();
-  $('#sheetNext').onclick=()=>{ hideSheet(); if(dead) endGame(false); else nextQ(); };
+  $('#sheetNext').onclick=()=>{ hideSheet(); if(dead) endGame(false); else if(next) next(); else if(G.hunt){ G.pen+=5000; resumeHunt(); } else if(G.mode==='speed'){ G.pen+=5000; resumeRun(); } else nextQ(); };
   if(aiOn()){
-    explainAI(q,info.ua).then(t=>{ const el=$('#aiTx'); if(el&&G&&!G.over) el.textContent=t; })
-      .catch(()=>{ const el=$('#aiTx'); if(el) el.innerHTML=esc(q.e||'Read the correct answer once and try again.')+'<div class="mut" style="margin-top:6px;font-size:.72rem">(Could not reach the smart teacher; showing the teacher\'s note instead)</div>'; });
+    const box=$('#aiTx');
+    explainAI(q,info.ua).then(t=>{ const el=box; if(el&&G&&!G.over) el.textContent=t; })
+      .catch(()=>{ const el=box; if(el) el.innerHTML=esc(q.e||'Read the correct answer once and try again.')+'<div class="mut" style="margin-top:6px;font-size:.72rem">(Could not reach the smart teacher; showing the teacher\'s note instead)</div>'; });
   }
 }
 
@@ -1676,7 +1677,8 @@ function startMemory(){
       bs.forEach((x,i)=>{ if(i===good) x.classList.add('ok'); else x.classList.add('dim'); }); if(!o.ok){ bt.classList.remove('dim'); bt.classList.add('no'); }
       if(o.ok){ G.score+=15; SFX.ok(); } else { G.wrong++; G.combo=0; showCombo(); SFX.no(); if(Q.mcq) G.wrongList.push({q:Q.mcq,ua:o.t}); }
       G.log.push({q:Q.txt.slice(0,110),ty:'mcq',tp:Q.mcq.topic||G.topic,u:String(o.t).slice(0,80),c:String(Q.opts[good].t).slice(0,110),k:o.ok?1:0}); updScore();
-      setTimeout(()=>{ box.remove(); done(); },o.ok?750:1400); });
+      const close=()=>{ box.remove(); done(); };
+      setTimeout(()=>{ if(!o.ok&&Q.mcq) showSheet(Q.mcq,{ua:o.t},close); else close(); },o.ok?750:1100); });
   };
   $('#qarea').innerHTML=`<div id="mwrap" style="position:relative"><div class="qcard row" style="padding:10px 14px;margin-bottom:10px"><div class="h2" style="font-size:.95rem">Find the pairs</div><div class="sp"></div><div class="chip">🎴 <span id="mvs" class="en">0</span></div><div class="chip">✅ <span class="en" id="mtc">0</span>/<span class="en">${n}</span></div></div><div class="mgrid" id="mg">${cards.map((c,i)=>`<div class="mc" data-k="${i}"><div class="f">✨</div><div class="b">${esc(c.t)}</div></div>`).join('')}</div></div>`;
   $$('#mg .mc').forEach(el=>el.onclick=()=>{
